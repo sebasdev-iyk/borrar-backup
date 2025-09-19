@@ -1,0 +1,98 @@
+# Pasos para ejecutar Psichat en Debian 12 (bookworm) con Docker
+
+## 1. Instalar Docker
+
+Actualiza los paquetes del sistema:
+```bash
+sudo apt update
+```
+
+Instala las dependencias necesarias:
+```bash
+sudo apt install apt-transport-https ca-certificates curl gnupg lsb-release
+```
+
+Agrega la clave GPG oficial de Docker:
+```bash
+curl -fsSL https://download.docker.com/linux/debian/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+```
+
+Agrega el repositorio de Docker:
+```bash
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/debian $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+```
+
+Actualiza nuevamente los paquetes:
+```bash
+sudo apt update
+```
+
+Instala Docker:
+```bash
+sudo apt install docker-ce docker-ce-cli containerd.io
+```
+
+Verifica que Docker esté instalado:
+```bash
+sudo docker --version
+```
+
+## 2. Instalar Docker Compose
+
+Descarga la versión estable de Docker Compose:
+```bash
+sudo curl -L "https://github.com/docker/compose/releases/download/v2.20.0/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+```
+
+Aplica permisos ejecutables al binario:
+```bash
+sudo chmod +x /usr/local/bin/docker-compose
+```
+
+Verifica la instalación:
+```bash
+docker-compose --version
+```
+
+## 3. Clonar o Copiar el Proyecto Psichat
+
+Si tienes el código fuente en un archivo comprimido o repositorio, colócalo en un directorio dedicado, por ejemplo:
+```bash
+mkdir ~/psichat
+cd ~/psichat
+```
+
+## 4. Configurar Variables de Entorno
+
+Copia los archivos de ejemplo de variables de entorno y configúralos según tus necesidades:
+```bash
+cp .env.example .env
+cp backend/.env.prod.example backend/.env
+```
+
+Edita los archivos `.env` y `backend/.env` con tus configuraciones específicas (claves, contraseñas, etc.).
+
+## 5. Construir y Ejecutar con Docker Compose
+
+Para entorno de desarrollo:
+```bash
+docker-compose -f docker-compose.dev.yml up --build
+```
+
+Para entorno de producción:
+```bash
+docker-compose up --build
+```
+
+## 6. Acceder a la Aplicación
+
+Una vez que los contenedores estén corriendo, accede a la aplicación desde tu navegador:
+- Frontend: http://localhost
+- Backend/API: http://localhost/api
+
+## 7. Detener los Contenedores
+
+Para detener los contenedores, presiona `CTRL+C` en la terminal donde se están ejecutando, o desde otra terminal:
+```bash
+docker-compose down
+```

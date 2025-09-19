@@ -1,0 +1,56 @@
+# stage 1: build stage
+FROM python:3.9-slim as builder
+
+# Instalar dependencias del sistema necesarias
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Crear directorio de trabajo
+WORKDIR /app
+
+# Copiar archivos de requerimientos
+COPY requirements.txt .
+
+# Crear un entorno virtual e instalar dependencias
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
+
+# stage 2: production stage
+FROM python:3.9-slim
+
+# Instalar dependencias del sistema necesarias
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copiar el entorno virtual del stage de construcción
+COPY --from=builder /opt/venv /opt/venv
+
+# Establecer el entorno virtual como el PATH
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Crear directorio de trabajo
+WORKDIR /app
+
+# Crear directorios necesarios
+RUN mkdir -p logs ml_models/emotion_detection ml_models/style_classification uploads temp
+
+# Crear usuario no root para seguridad
+RUN adduser --disabled-password --gecos '' appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+# Copiar el código de la aplicación
+COPY . .
+
+# Exponer el puerto que utilizará la aplicación
+EXPOSE 8000
+
+# Comando para ejecutar la aplicación
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
