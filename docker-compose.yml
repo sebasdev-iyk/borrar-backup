@@ -70,20 +70,17 @@ services:
       - psichat_network
     command: ["/app/init_backend.sh"]
 
-  # Servicio del frontend (React con Vite)
+  # Servicio del frontend (React con Vite - versión de producción)
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.dev
+      dockerfile: Dockerfile
     container_name: psichat_frontend
     restart: unless-stopped
     ports:
-      - "5173:5173"
+      - "3000:80"
     environment:
-      - VITE_API_URL=http://localhost/api
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - VITE_API_URL=/api
     depends_on:
       - backend
     networks:
@@ -95,8 +92,8 @@ services:
     container_name: psichat_nginx
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
+      - "8443:443"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf
       - ./certs:/etc/nginx/certs

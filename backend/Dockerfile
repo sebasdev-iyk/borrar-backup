@@ -34,8 +34,11 @@ RUN adduser --disabled-password --gecos '' appuser \
     && chown -R appuser:appuser /app
 USER appuser
 
+# Establecer PYTHONPATH para resolver importaciones
+ENV PYTHONPATH=/app
+
 # Exponer el puerto que utilizará la aplicación
 EXPOSE 8000
 
 # Comando para ejecutar la aplicación (será sobreescrito por docker-compose)
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/init_backend.sh"]

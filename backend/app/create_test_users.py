@@ -2,6 +2,12 @@
 Script para crear usuarios de prueba en la base de datos.
 """
 
+import sys
+import os
+
+# Añadir el directorio raíz al path para resolver importaciones
+sys.path.insert(0, "/app")
+
 from app.db.session import SessionLocal
 from app.db.models import Usuario, RolUsuario
 from app.core.security import get_password_hash

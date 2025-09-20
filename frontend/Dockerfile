@@ -6,7 +6,7 @@ WORKDIR /app
 
 # Variables de entorno
 ENV NODE_ENV=production
-ENV VITE_API_URL=http://localhost/api
+ENV VITE_API_URL=/api
 
 # Instalar dependencias del sistema necesarias
 RUN apk add --no-cache bash

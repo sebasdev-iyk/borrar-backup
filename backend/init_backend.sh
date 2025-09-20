@@ -10,7 +10,7 @@ python init_db.py
 
 # Crear usuarios de prueba
 echo "Creando usuarios de prueba..."
-python app/create_test_users.py
+cd app && python create_test_users.py && cd ..
 
 # Iniciar servidor
 echo "Iniciando servidor..."
