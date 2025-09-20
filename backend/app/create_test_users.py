@@ -19,6 +19,7 @@ def create_test_users():
         
         if existing_users > 0:
             logger.info(f"Ya existen {existing_users} usuarios de prueba")
+            db.close()
             return
         
         # Crear estudiantes de prueba
@@ -81,9 +82,8 @@ def create_test_users():
             user = Usuario(
                 nombre=user_data["nombre"],
                 email=user_data["email"],
-                password_hash=hashed_password,
-                rol=user_data["rol"],
-                activo=True
+                hashed_password=hashed_password,
+                rol=user_data["rol"]
             )
             db.add(user)
         

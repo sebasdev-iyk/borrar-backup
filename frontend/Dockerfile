@@ -1,11 +1,12 @@
 # Usar una imagen base de Node.js
-FROM node:20-alpine
+FROM node:20-alpine as build
 
 # Establecer el directorio de trabajo
 WORKDIR /app
 
 # Variables de entorno
-ENV NODE_ENV=development
+ENV NODE_ENV=production
+ENV VITE_API_URL=http://localhost/api
 
 # Instalar dependencias del sistema necesarias
 RUN apk add --no-cache bash
@@ -13,26 +14,29 @@ RUN apk add --no-cache bash
 # Copiar package.json y package-lock.json (si existe)
 COPY package*.json ./
 
-# Instalar dependencias (incluyendo dependencias de desarrollo para Vite)
-# Usar npm install en lugar de npm ci para evitar problemas de red
+# Instalar dependencias
 RUN npm install && npm cache clean --force
 
-# Crear directorio para node_modules
-RUN mkdir -p node_modules/.bin
-
-# Crear usuario no root para seguridad
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nextjs -u 1001
+# Copiar archivos de configuración primero
+COPY .env* ./
 
 # Copiar el código de la aplicación
 COPY . .
 
-# Cambiar el propietario de los archivos al usuario no root
-RUN chown -R nextjs:nodejs /app
-USER nextjs
+# Construir la aplicación
+RUN npm run build
 
-# Exponer el puerto que utilizará la aplicación
-EXPOSE 5173
+# Etapa de producción
+FROM nginx:alpine
 
-# Comando para ejecutar la aplicación
-CMD ["npm", "run", "dev"]
+# Copiar los archivos construidos
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Copiar configuración personalizada de nginx si existe
+COPY --from=build /app/nginx.conf /etc/nginx/nginx.conf
+
+# Exponer el puerto
+EXPOSE 80
+
+# Iniciar nginx
+CMD ["nginx", "-g", "daemon off;"]

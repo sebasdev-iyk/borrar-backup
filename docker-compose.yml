@@ -49,6 +49,8 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
       - ENVIRONMENT=production
       - DEBUG=false
@@ -66,18 +68,19 @@ services:
         condition: service_healthy
     networks:
       - psichat_network
+    command: ["/app/init_backend.sh"]
 
   # Servicio del frontend (React con Vite)
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: psichat_frontend
     restart: unless-stopped
     ports:
       - "5173:5173"
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_URL=http://localhost/api
     volumes:
       - ./frontend:/app
       - /app/node_modules

@@ -44,17 +44,19 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.prod
     container_name: psichat_backend
     restart: unless-stopped
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
-      - ENVIRONMENT=development
-      - DEBUG=true
+      - ENVIRONMENT=production
+      - DEBUG=false
       - DATABASE_URL=postgresql://psichat_user:psichat_password@database:5432/psichat
       - REDIS_URL=redis://redis:6379
-      - SECRET_KEY=your_development_secret_key_here_change_it
+      - SECRET_KEY=your_production_secret_key_here_change_it
       - GEMINI_API_KEY=${GEMINI_API_KEY}
     volumes:
       - ./backend:/app
@@ -66,8 +68,9 @@ services:
         condition: service_healthy
     networks:
       - psichat_network
+    command: ["/app/init_backend.sh"]
 
-  # Servicio del frontend (React con Vite)
+  # Servicio del frontend (React con Vite - versión de producción)
   frontend:
     build:
       context: ./frontend
@@ -75,13 +78,27 @@ services:
     container_name: psichat_frontend
     restart: unless-stopped
     ports:
-      - "5173:5173"
+      - "80:80"
     environment:
-      - NODE_ENV=development
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - VITE_API_URL=/api
     depends_on:
+      - backend
+    networks:
+      - psichat_network
+
+  # Servicio Nginx como proxy reverso
+  nginx:
+    image: nginx:alpine
+    container_name: psichat_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./certs:/etc/nginx/certs
+    depends_on:
+      - frontend
       - backend
     networks:
       - psichat_network
