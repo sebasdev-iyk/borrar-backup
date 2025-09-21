@@ -16,9 +16,12 @@ docker-compose up -d
 ```
 
 Access the application:
-- **Frontend**: http://localhost
+- **Frontend**: http://localhost:8080
 - **Backend API**: http://localhost:8000
 - **API Documentation**: http://localhost:8000/docs
+
+> **For development mode**: Frontend is accessible at http://localhost:5173
+> **For Google Compute Engine**: Replace `localhost` with your instance's public IP
 
 ## 🔐 Authentication Setup
 
@@ -79,15 +82,41 @@ VITE_DEBUG=false
 
 ```bash
 # Uses development Dockerfile and exposes ports for debugging
-docker-compose up -d
+docker-compose -f docker-compose.dev.yml up -d
 ```
 
 ### Production Mode
 
 ```bash
 # Uses production Dockerfiles and optimized builds
-docker-compose -f docker-compose.prod.yml up -d
+docker-compose up -d
 ```
+
+## 🐞 Troubleshooting on Debian 12 and Google Compute Engine
+
+If you're running PsiChat on Debian 12 or Google Compute Engine and encounter "container is unhealthy" errors:
+
+1. **Start services in detached mode**:
+   ```bash
+   docker-compose down
+   docker-compose up -d
+   ```
+
+2. **Check container status**:
+   ```bash
+   docker-compose ps
+   ```
+
+3. **For resource-constrained environments**, increase healthcheck timeouts in docker-compose files:
+   ```yaml
+   healthcheck:
+     test: ["CMD-SHELL", "pg_isready -U psichat_user -d psichat"]
+     interval: 30s
+     timeout: 10s
+     retries: 10
+   ```
+
+4. **On Google Compute Engine**, ensure firewall rules allow traffic on ports 8080, 8443, 8000, 5432, and 6379.
 
 ## 🔧 Troubleshooting Authentication
 

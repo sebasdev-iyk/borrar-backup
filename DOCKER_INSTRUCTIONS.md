@@ -7,6 +7,22 @@ Antes de ejecutar PsiChatV2 en contenedores, asegúrate de tener instalado:
 - Docker Engine 20.10+
 - Docker Compose 1.29+ o Docker Desktop
 
+### Para sistemas Debian 12 (Bookworm) y Google Compute Engine
+
+Si estás ejecutando en Debian 12 o en Google Compute Engine, es posible que necesites realizar configuraciones adicionales:
+
+1. Asegúrate de que tu usuario tenga permisos para ejecutar Docker:
+   ```bash
+   sudo usermod -aG docker $USER
+   # Cierra sesión y vuelve a iniciar para que los cambios surtan efecto
+   ```
+
+2. En algunos sistemas Debian, puede ser necesario aumentar los límites del sistema:
+   ```bash
+   echo 'vm.overcommit_memory = 1' | sudo tee -a /etc/sysctl.conf
+   sudo sysctl vm.overcommit_memory=1
+   ```
+
 ## Estructura de Archivos Creados
 
 Se han creado los siguientes archivos para la dockerización:
@@ -15,6 +31,7 @@ Se han creado los siguientes archivos para la dockerización:
 .
 ├── docker-compose.yml          # Configuración para producción
 ├── docker-compose.dev.yml      # Configuración para desarrollo
+├── docker-compose.prod.yml     # Configuración para producción (alternativa)
 ├── DOCKER_README.md            # Este archivo
 ├── .env.example                # Variables de entorno de ejemplo
 ├── backend/
@@ -79,7 +96,7 @@ Este comando:
 - Construye las imágenes de los servicios
 - Crea y ejecuta los contenedores
 - Monta volúmenes para desarrollo (código fuente, logs)
-- Expone los puertos necesarios
+- Expone los puertos necesarios (5173 para frontend, 8000 para backend)
 
 ### Producción
 
@@ -93,12 +110,14 @@ Este comando:
 - Construye las imágenes optimizadas para producción
 - Crea y ejecuta los contenedores
 - Configura Nginx como proxy reverso
-- Expone los puertos 80 y 443
+- Expone los puertos 8080 y 8443
+
+> **Nota para Debian 12 y Google Compute Engine**: Si experimentas problemas con contenedores "unhealthy", intenta ejecutar primero `docker-compose up -d` para iniciar los servicios en segundo plano y luego verificar su estado con `docker-compose ps`.
 
 ## Servicios Incluidos
 
 1. **Frontend (React + Vite)**:
-   - Puerto: 5173 (desarrollo) / 80, 443 (producción)
+   - Puerto: 5173 (desarrollo) / 8080, 8443 (producción)
    - Basado en la imagen node:18-alpine
 
 2. **Backend (FastAPI)**:
@@ -117,7 +136,7 @@ Este comando:
    - Datos almacenados en volumen dockerizado
 
 5. **Nginx (Producción)**:
-   - Puertos: 80, 443
+   - Puertos: 8080, 8443
    - Actúa como proxy reverso y servidor web
 
 ## Configuración de SSL (Producción)
@@ -222,6 +241,50 @@ Si los modelos de ML no se encuentran:
 2. Verifica que los archivos `.joblib` existen en los directorios correctos:
    - `backend/ml_models/emotion_detection/emotion_model.joblib`
    - `backend/ml_models/style_classification/style_model.joblib`
+
+### Error: "Container is unhealthy" en Debian 12 o Google Compute Engine
+
+Este error puede ocurrir en ciertos entornos debido a problemas de recursos, configuración o el modo en que se inician los servicios:
+
+1. **Verifica el estado de los contenedores**:
+   ```bash
+   docker-compose ps
+   ```
+
+2. **Reinicia los servicios en modo detach**:
+   ```bash
+   docker-compose down
+   docker-compose up -d
+   ```
+
+3. **Verifica los logs del contenedor problemático**:
+   ```bash
+   docker-compose logs database
+   ```
+
+4. **En entornos con recursos limitados**, aumenta el tiempo de espera del healthcheck en `docker-compose.yml`:
+   ```yaml
+   healthcheck:
+     test: ["CMD-SHELL", "pg_isready -U psichat_user -d psichat"]
+     interval: 30s    # Aumentado de 10s
+     timeout: 10s     # Aumentado de 5s
+     retries: 10      # Aumentado de 5
+   ```
+
+5. **Para entornos Google Compute Engine**, asegúrate de que:
+   - Los puertos requeridos están abiertos en el firewall de la instancia
+   - Tienes suficientes recursos (CPU, memoria) asignados a tu VM
+   - Estás usando el comando correcto para iniciar los servicios:
+     ```bash
+     # En lugar de ejecutar directamente docker-compose up, usa:
+     docker-compose up -d  # Para iniciar en segundo plano
+     ```
+
+6. **Si el problema persiste**, prueba a eliminar los volúmenes y reiniciar (¡cuidado! perderás los datos):
+   ```bash
+   docker-compose down -v
+   docker-compose up -d
+   ```
 
 ## Personalización
 

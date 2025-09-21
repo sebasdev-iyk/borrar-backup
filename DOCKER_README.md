@@ -54,11 +54,11 @@ ENVIRONMENT=production
 
 ## Servicios Incluidos
 
-- **Frontend**: React con Vite en el puerto 5173
+- **Frontend**: React con Vite en el puerto 5173 (desarrollo) o 3000 (producción)
 - **Backend**: FastAPI en el puerto 8000
 - **Base de datos**: PostgreSQL en el puerto 5432
 - **Redis**: Para cache y sesiones en el puerto 6379
-- **Nginx**: Proxy reverso en los puertos 80 y 443
+- **Nginx**: Proxy reverso en los puertos 8080 y 8443 (producción)
 
 ## Configuración de SSL (Producción)
 
@@ -71,9 +71,12 @@ Para habilitar HTTPS:
 
 ## Acceso a la Aplicación
 
-- **Frontend**: http://localhost:5173
+- **Frontend (desarrollo)**: http://localhost:5173
+- **Frontend (producción)**: http://localhost:8080
 - **Backend API**: http://localhost:8000
 - **Documentación API**: http://localhost:8000/docs
+
+> **Nota para Google Compute Engine**: Reemplaza `localhost` con la IP pública de tu instancia.
 
 ## Usuarios de Prueba
 
@@ -84,3 +87,36 @@ Se crean automáticamente estos usuarios:
 | Estudiante | estudiante@test.com | password123 |
 | Tutor | tutor@test.com | password123 |
 | Admin | admin@test.com | password123 |
+
+## Solución de Problemas en Debian 12 y Google Compute Engine
+
+### Error: "Container is unhealthy"
+
+Este error puede ocurrir en ciertos entornos debido a problemas de recursos o configuración:
+
+1. **Verifica el estado de los contenedores**:
+   ```bash
+   docker-compose ps
+   ```
+
+2. **Reinicia los servicios en modo detach**:
+   ```bash
+   docker-compose down
+   docker-compose up -d
+   ```
+
+3. **Verifica los logs del contenedor problemático**:
+   ```bash
+   docker-compose logs database
+   ```
+
+4. **En entornos con recursos limitados**, aumenta el tiempo de espera del healthcheck en `docker-compose.yml`:
+   ```yaml
+   healthcheck:
+     test: ["CMD-SHELL", "pg_isready -U psichat_user -d psichat"]
+     interval: 30s    # Aumentado de 10s
+     timeout: 10s     # Aumentado de 5s
+     retries: 10      # Aumentado de 5
+   ```
+
+5. **Para entornos Google Compute Engine**, asegúrate de que los puertos requeridos están abiertos en el firewall.

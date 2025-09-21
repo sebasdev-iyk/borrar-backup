@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  # Servicio de base de datos PostgreSQL
+  database:
+    image: postgres:15-alpine
+    container_name: psichat_db_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: psichat_dev
+      POSTGRES_USER: psichat_user
+      POSTGRES_PASSWORD: psichat_password
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - psichat_network_dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psichat_user -d psichat_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servicio Redis para cache y sesiones
+  redis:
+    image: redis:7-alpine
+    container_name: psichat_redis_dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_dev:/data
+    networks:
+      - psichat_network_dev
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Servicio del backend (FastAPI) para desarrollo
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: psichat_backend_dev
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - DATABASE_URL=postgresql://psichat_user:psichat_password@database:5432/psichat_dev
+      - REDIS_URL=redis://redis:6379
+      - SECRET_KEY=your_development_secret_key_here_change_it
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    volumes:
+      - ./backend:/app
+      - backend_logs_dev:/app/logs
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - psichat_network_dev
+    command: ["/app/init_backend.sh"]
+
+  # Servicio del frontend (React con Vite) para desarrollo
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: psichat_frontend_dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - psichat_network_dev
+    command: ["npm", "run", "dev"]
+
+volumes:
+  postgres_data_dev:
+  redis_data_dev:
+  backend_logs_dev:
+
+networks:
+  psichat_network_dev:
+    driver: bridge
